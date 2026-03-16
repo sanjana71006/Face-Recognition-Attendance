@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+	<h1>STUDENTS ATTENDANCE MONITORING SYSTEM</h1>
+	<p class="sub">Quick access to face recognition, dataset management and analysis.</p>
+
+	<!-- Django messages -->
+	{% if messages %}
+		{% for message in messages %}
+			<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+				{{ message }}
+				<button type="button" class="close" data-dismiss="alert" aria-label="Close">
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
+		{% endfor %}
+	{% endif %}
+
+	<div style="text-align:center;margin-top:26px">
+		<a class="get-started" href="{% url 'identify' %}">Get Started</a>
+	</div>
+
+{% endblock %}

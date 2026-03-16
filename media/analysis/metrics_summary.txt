@@ -1,0 +1,4 @@
+KNN: 0.827
+SVM: 0.855
+MLP: 0.847
+Threshold: 0.799

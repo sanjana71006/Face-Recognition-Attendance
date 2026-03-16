@@ -1,0 +1,6 @@
+total_images_found=47
+total_evaluated=26
+total_skipped=21
+accuracy_exact=0.807692
+accuracy_non_unknown=0.807692
+distance_threshold=0.5

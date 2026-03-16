@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding-top:20px;">
+  <h2 class="mt-3">Model Comparison</h2>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Summary Metrics</h5>
+      <table class="table table-sm">
+        <tbody>
+          <tr><th>Accuracy</th><td>{{ results.accuracy }}</td></tr>
+          <tr><th>Precision (macro)</th><td>{{ results.precision }}</td></tr>
+          <tr><th>Recall (macro)</th><td>{{ results.recall }}</td></tr>
+          <tr><th>F1 (macro)</th><td>{{ results.f1 }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if plots.confusion_matrix %}
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Confusion Matrix</h5>
+      <img src="{{ plots.confusion_matrix }}" alt="confusion matrix" style="max-width:100%" />
+    </div>
+  </div>
+  {% else %}
+    <div class="alert alert-info">No confusion matrix available (validation data or face_recognition library may be missing). Showing demo metrics.</div>
+  {% endif %}
+
+  <a href="{% url 'analysis' %}" class="btn btn-secondary mt-2">Back to Attendance Analysis</a>
+</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+model,accuracy,precision_macro,recall_macro,f1_macro,total_images_found,total_evaluated,total_skipped
+trained_model.clf,0.8076923076923077,0.4772727272727273,0.40079365079365076,0.42506459948320413,47,26,21

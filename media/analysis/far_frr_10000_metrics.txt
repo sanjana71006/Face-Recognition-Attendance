@@ -1,0 +1,2 @@
+EER=0.014050
+EER_threshold=0.574000

@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% load static %}
+
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* {
+  box-sizing: border-box;
+}
+
+#myInput {
+  background-image: url('/css/searchicon.png');
+  background-position: 10px 10px;
+  background-repeat: no-repeat;
+  width: 100%;
+  font-size: 16px;
+  padding: 12px 20px 12px 40px;
+  border: 1px solid #ddd;
+  margin-bottom: 12px;
+}
+
+#myTable {
+  border-collapse: collapse;
+  width: 100%;
+  border: 1px solid #ddd;
+  font-size: 18px;
+}
+
+#myTable th, #myTable td {
+  text-align: left;
+  padding: 12px;
+}
+
+#myTable tr {
+  border-bottom: 1px solid #ddd;
+}
+
+#myTable tr.header, #myTable tr:hover {
+  background-color: #f1f1f1;
+}
+</style>
+</head>
+
+{% block content %}
+<div class="container" style="background-color: white; padding: 50px;">
+  <style>
+    /* Edit mode button styles */
+    #toggleEditModeBtn { padding:8px 14px; font-weight:700; border-radius:8px; cursor:pointer; transition:transform .12s ease, background .12s ease; }
+    #toggleEditModeBtn.enable { background: linear-gradient(90deg,#1e90ff,#0b74e6); color:#fff; border:0; }
+    #toggleEditModeBtn.enable:hover { filter:brightness(.95); transform:translateY(-2px); }
+    #toggleEditModeBtn.save { background: linear-gradient(90deg,#16a34a,#10b981); color:#fff; border:0; }
+    #toggleEditModeBtn.save:active { transform:scale(.98); }
+
+    .editable-input { display:none; border:1px solid #d1d5db; padding:6px 8px; border-radius:6px; background:#fff; }
+    .editable-input[type=number] { width:80px; }
+
+    .name-text a { color:#0b74e6; text-decoration:none; }
+  </style>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="flex:1; max-width:720px; display:flex; align-items:center; gap:8px;">
+      <div id="selectionWrap">
+        <label for="empSelect" id="empSelectLabel" style="font-weight:600;margin-right:8px;">Edit student:</label>
+        <select id="empSelect" style="padding:8px 10px;border:1px solid #ddd;border-radius:6px;min-width:260px;">
+          {% for emp in emp_list %}
+            <option value="{{ emp.id }}">{{ emp.id }} - {{ emp.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button id="toggleEditModeBtn" class="enable">Enable Edit Mode</button>
+    </div>
+
+    <div style="flex:0 0 260px;">
+      <input type="text" id="myInput" onkeyup="myFunction()" placeholder="Search for id.." style="width:100%;padding:10px;">
+    </div>
+  </div>
+
+  <table id="myTable">
+    	<tr class="header">
+      	<th width="200">ID</th>
+        <th width="300">Name</th>
+            <th width="100">Photos</th>
+  	</tr>
+
+       	{% for emp in emp_list %}
+        <tr style="height: 50px; width: 50px;" data-emp-id="{{ emp.id }}">
+          <td class="emp-id">{{emp.id}}</td>
+          <td class="name-cell">
+            <span class="name-text"><a href="{% url 'click_photos' emp.id %}">{{emp.name}}</a></span>
+            <input class="editable-input name-input" type="text" value="{{ emp.name|escapejs }}">
+          </td>
+          <td class="photos-cell">
+    <span class="photos-text">{{ emp.num_photos }}</span>
+    <input class="editable-input photos-input" type="number" min="0" value="{{ emp.num_photos }}">
+          </td>
+        </tr>
+      {% endfor %}
+  </table>
+</div>
+
+
+
+<script>
+function myFunction() {
+  var input, filter, table, tr, td, i, txtValue;
+  input = document.getElementById("myInput");
+  filter = input.value.toUpperCase();
+  table = document.getElementById("myTable");
+  tr = table.getElementsByTagName("tr");
+  for (i = 0; i < tr.length; i++) {
+    td = tr[i].getElementsByTagName("td")[0];
+    if (td) {
+      txtValue = td.textContent || td.innerText;
+      if (txtValue.toUpperCase().indexOf(filter) > -1) {
+        tr[i].style.display = "";
+      } else {
+        tr[i].style.display = "none";
+      }
+    }       
+  }
+}
+</script>
+<script>
+document.getElementById('editSelectedBtn').addEventListener('click', function(){
+  var sel = document.getElementById('empSelect');
+  var id = sel.value;
+  if(!id) return;
+  window.location.href = "{% url 'edit_emp' 'REPLACE_ID' %}".replace('REPLACE_ID', encodeURIComponent(id));
+});
+</script>
+<script>
+// Edit mode handling
+const toggleBtn = document.getElementById('toggleEditModeBtn');
+const selectionWrap = document.getElementById('selectionWrap');
+let editMode = false;
+
+function enterEditMode(){
+  editMode = true;
+  toggleBtn.textContent = 'Save Changes';
+  toggleBtn.classList.remove('enable');
+  toggleBtn.classList.add('save');
+  // hide selection controls to avoid conflicts
+  if(selectionWrap) selectionWrap.style.display = 'none';
+  // show inputs
+  document.querySelectorAll('.editable-input').forEach(i=>i.style.display='inline-block');
+  // hide static text
+  document.querySelectorAll('.name-text, .photos-text').forEach(s=>s.style.display='none');
+}
+
+function exitEditMode(){
+  editMode = false;
+  toggleBtn.textContent = 'Enable Edit Mode';
+  toggleBtn.classList.remove('save');
+  toggleBtn.classList.add('enable');
+  if(selectionWrap) selectionWrap.style.display = '';
+  document.querySelectorAll('.editable-input').forEach(i=>i.style.display='none');
+  document.querySelectorAll('.name-text, .photos-text').forEach(s=>s.style.display='inline');
+}
+
+toggleBtn.addEventListener('click', async function(){
+  if(!editMode){
+    enterEditMode();
+    return;
+  }
+
+  // Save changes: collect modified rows
+  const rows = Array.from(document.querySelectorAll('#myTable tbody tr, #myTable tr[data-emp-id]'));
+  const updates = [];
+  rows.forEach(r => {
+    const id = r.getAttribute('data-emp-id');
+    if(!id) return;
+    const nameInput = r.querySelector('.name-input');
+    const photosInput = r.querySelector('.photos-input');
+    const nameVal = nameInput ? nameInput.value.trim() : '';
+    const photosVal = photosInput ? parseInt(photosInput.value || '0', 10) : 0;
+    updates.push({ id, name: nameVal, num_photos: photosVal });
+  });
+
+  try{
+    // POST updates as JSON to backend endpoint; implement view `/update_students/` to accept this.
+    const resp = await fetch('/update_students/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ updates })
+    });
+
+    if(!resp.ok) throw new Error('Save failed');
+
+    // update the static text to reflect changes
+    updates.forEach(u => {
+      const row = document.querySelector('#myTable tr[data-emp-id="'+u.id+'"]');
+      if(!row) return;
+      const nameText = row.querySelector('.name-text');
+      const photosText = row.querySelector('.photos-text');
+      if(nameText) nameText.innerHTML = '<a href="/app/click_photos/'+u.id+'">'+escapeHtml(u.name)+'</a>';
+      if(photosText) photosText.textContent = u.num_photos;
+    });
+
+    exitEditMode();
+    alert('Changes saved');
+  }catch(err){
+    console.error(err);
+    alert('Could not save changes: '+err.message);
+  }
+});
+
+// helper: get csrftoken
+function getCookie(name) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+}
+
+function escapeHtml(unsafe) {
+  return unsafe.replace(/[&<>"']/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#039;"}[m];});
+}
+</script>
+{% endblock %}

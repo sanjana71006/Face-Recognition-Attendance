@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css %}
+<style>
+  #myInput {
+    background-image: url("{% static 'css/searchicon.svg' %}");
+    background-position: 10px 10px;
+    background-repeat: no-repeat;
+    width: 100%;
+    font-size: 16px;
+    padding: 12px 20px 12px 40px;
+    border: 1px solid #ddd;
+    margin-bottom: 12px;
+  }
+
+  #myTable {
+    border-collapse: collapse;
+    width: 100%;
+    border: 1px solid #ddd;
+    font-size: 18px;
+  }
+
+  #myTable th,
+  #myTable td {
+    text-align: left;
+    padding: 12px;
+  }
+
+  #myTable tr {
+    border-bottom: 1px solid #ddd;
+  }
+
+  #myTable tr.header,
+  #myTable tr:hover {
+    background-color: #f1f1f1;
+
+    
+  }
+  /* Ensure modals are above sticky navbar */
+  /* Strong z-index to guarantee modal sits above navbar */
+  .modal { z-index: 99999 !important; }
+  .modal-backdrop { z-index: 99990 !important; }
+  /* Offset modal dialogs so they don't sit under the sticky navbar */
+  .modal .modal-dialog { margin-top: calc(var(--nav-height, 72px) + 24px); }
+  /* Ensure the close button is above the image and navbar */
+  .modal .close { position: absolute; right: 12px; top: 6px; z-index: 100000; background: rgba(255,255,255,0.95); border-radius: 50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.12)}
+  .modal .close span { font-size:22px; line-height:1; }
+  .emailbutton {
+
+     
+        background-color: #c2fbd7;
+        border-radius: 100px;
+        box-shadow: rgba(44, 187, 99, .2) 0 -25px 18px -14px inset, rgba(44, 187, 99, .15) 0 1px 2px, rgba(44, 187, 99, .15) 0 2px 4px, rgba(44, 187, 99, .15) 0 4px 8px, rgba(44, 187, 99, .15) 0 8px 16px, rgba(44, 187, 99, .15) 0 16px 32px;
+        color: green;
+        cursor: pointer;
+        display: inline-block;
+        font-family: CerebriSans-Regular, -apple-system, system-ui, Roboto, sans-serif;
+        padding: 7px 20px;
+        text-align: center;
+        text-decoration: none;
+        transition: all 250ms;
+        border: 0;
+        font-size: 16px;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      
+
+      .emailbutton:hover {
+        box-shadow: rgba(44, 187, 99, .35) 0 -25px 18px -14px inset, rgba(44, 187, 99, .25) 0 1px 2px, rgba(44, 187, 99, .25) 0 2px 4px, rgba(44, 187, 99, .25) 0 4px 8px, rgba(44, 187, 99, .25) 0 8px 16px, rgba(44, 187, 99, .25) 0 16px 32px;
+        transform: scale(1.05) rotate(-1deg);
+      }
+    }
+</style>
+
+{% endblock %}
+
+{% block content %}
+
+
+<div class="container" style="background-color: white; padding: 50px;">
+
+  <form type="get" action="." style="margin: 0">
+    Enter Date: <input id="search_submit" type="date" name="search_box">
+    <button id="search_submit" type="submit">Submit</button>
+  </form>
+
+  <br>
+  <div>
+    <form type="post" action="{%url 'SendMail' %}" style="margin: 0">
+      {% csrf_token %}
+      <input class="emailbutton" type="submit" name="Sendmail" value="Sendmail">
+    </form>
+  </div>
+  <br>
+  <br>
+  <!-- <div>
+  <form type="post" action="{%url 'daySendMail' %}" style="margin: 0">
+    {% csrf_token %}
+    Enter Date: <input id="search_submit" type="date" name="search_box">
+    <input type="submit" name="Sendmail" value="Sendmail">
+  </form>
+</div> -->
+  <br>
+
+  <strong>Date: {{ date|date:"D, d M, Y" }}</strong>
+  {% if fallback %}
+    <div style="margin-top:8px;color:#6b7280;font-size:14px;">No records for selected date — showing recent detections from the last 7 days.</div>
+  {% endif %}
+
+  <input type="text" id="myInput" onkeyup="myFunction()" placeholder="Search for name.."
+    style="float: right; padding: 10px;">
+  <br>
+
+  <table id="myTable">
+    <tr class="header">
+      <th width="150">Face ID</th>
+      <th width="150">Session</th>
+      <th width="250">timestamp</th>
+      <th width="100">Image</th>
+    </tr>
+    {% if det_list and det_list|length > 0 %}
+      {% for det in det_list %}
+
+
+  <tr>
+  <td>{% if det.emp_id %}{{ det.emp_id.id }}{% else %}{{ det.label|default:'-' }}{% endif %}</td>
+      <td>{{ det.session }}</td>
+      <td>{{ det.time_stamp }}</td>
+      <td>
+        {% if det.photo %}
+        <img src="{{ det.photo.url }}" height="100" style="margin-bottom: 5px;" alt="detected image">
+        <button type="button" class="btn btn-info" data-toggle="modal" data-target="#{{ det.id }}">Click to
+          enlarge</button>
+
+        <!-- Modal -->
+        <div id="{{ det.id }}" class="modal fade" role="dialog" aria-hidden="true">
+          <div class="modal-dialog modal-lg" role="document" style="max-width:900px;margin:1.75rem auto;">
+
+            <!-- Modal content-->
+            <div class="modal-content" style="position:relative;">
+              <div class="modal-header" style="border-bottom:none;padding:8px 12px;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="font-size:28px;line-height:1;color:#222;opacity:0.9;">
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+              <div class="modal-body" style="padding:0; text-align:center; background:#fff;">
+                <img src="{{ det.photo.url }}" style="display:inline-block; max-width:100%; height:auto; margin:0;" alt="detected image large">
+              </div>
+            </div>
+
+          </div>
+        </div>
+        {% else %}
+        <div>No image</div>
+        {% endif %}
+      </td>
+
+    </tr>
+
+    {% endfor %}
+    {% else %}
+      <tr>
+        <td colspan="4" style="text-align:center;padding:40px;color:#6b7280;">No detections found.</td>
+      </tr>
+    {% endif %}
+  </table>
+</div>
+
+<script>
+  function myFunction() {
+    var input, filter, table, tr, td, i, txtValue;
+    input = document.getElementById("myInput");
+    filter = input.value.toUpperCase();
+    table = document.getElementById("myTable");
+    tr = table.getElementsByTagName("tr");
+    for (i = 0; i < tr.length; i++) {
+      td = tr[i].getElementsByTagName("td")[0];
+      if (td) {
+        txtValue = td.textContent || td.innerText;
+        if (txtValue.toUpperCase().indexOf(filter) > -1) {
+          tr[i].style.display = "";
+        } else {
+          tr[i].style.display = "none";
+        }
+      }
+    }
+  }
+</script>
+{% endblock %}
+
+{% block js %}
+<script>
+  // Move modal elements to document.body so they're not clipped/overlapped by parent stacking contexts.
+  document.addEventListener('DOMContentLoaded', function () {
+    try {
+      var mods = document.querySelectorAll('.modal');
+      mods.forEach(function(m){
+        if (m.parentNode !== document.body) document.body.appendChild(m);
+      });
+    } catch (e) {
+      console.warn('Could not move modals to body', e);
+    }
+  });
+  // Also ensure any dynamic backdrop created by Bootstrap gets a high z-index
+  (function(){
+    var _origShow = $.fn.modal ? $.fn.modal.Constructor.prototype.show : null;
+    if(_origShow){
+      $.fn.modal.Constructor.prototype.show = function(){
+        var res = _origShow.apply(this, arguments);
+        $('.modal-backdrop').css('z-index', 99990);
+        $('.modal').css('z-index', 99999);
+        return res;
+      };
+    }
+  })();
+</script>
+{% endblock %}

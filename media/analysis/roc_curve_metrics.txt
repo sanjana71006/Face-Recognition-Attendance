@@ -1,0 +1,4 @@
+AUC=1.000000
+EER_threshold=0.575452
+EER_fpr=0.000050
+EER_tpr=0.999940
